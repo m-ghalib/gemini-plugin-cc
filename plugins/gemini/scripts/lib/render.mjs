@@ -190,6 +190,29 @@ export function renderSetupReport(report) {
     ""
   ];
 
+  // Show .env file status if available
+  if (report.auth.envSources && report.auth.envSources.length > 0) {
+    const loadedSources = report.auth.envSources.filter(s => s.loaded);
+    const existingSources = report.auth.envSources.filter(s => s.exists);
+
+    if (loadedSources.length > 0 || existingSources.length > 0) {
+      lines.push("Environment files:");
+      for (const source of report.auth.envSources) {
+        if (source.loaded) {
+          lines.push(`- ${source.label}: loaded from ${source.path}`);
+          if (source.warning) {
+            lines.push(`  warning: ${source.warning}`);
+          }
+        } else if (source.exists && source.error) {
+          lines.push(`- ${source.label}: found at ${source.path} but failed to load (${source.error})`);
+        } else if (source.exists) {
+          lines.push(`- ${source.label}: found at ${source.path} but not loaded`);
+        }
+      }
+      lines.push("");
+    }
+  }
+
   if (report.actionsTaken.length > 0) {
     lines.push("Actions taken:");
     for (const action of report.actionsTaken) {

@@ -34,4 +34,9 @@ If Gemini is already installed or npm is unavailable:
 Output rules:
 - Present the final setup output to the user.
 - If installation was skipped, present the original setup output.
-- If Gemini is installed but not authenticated, preserve the guidance to configure auth in `~/.gemini/settings.json` or run `gemini auth` in a terminal outside Claude Code. Do not suggest running auth commands via Claude's `!` prefix — the auth flow is interactive and requires a browser.
+- If Gemini is installed but not authenticated, preserve the guidance to configure auth. Users can:
+  - Follow the Gemini CLI authentication guide for persistent environment variables: https://geminicli.com/docs/get-started/authentication/#persisting-vars
+  - Edit `~/.gemini/settings.json` directly
+  - Run `gemini auth` in a terminal outside Claude Code
+- Do not suggest running auth commands via Claude's `!` prefix — the auth flow is interactive and requires a browser.
+- If `.env` files are loaded, the setup output will show which files were found and loaded.

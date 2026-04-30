@@ -257,6 +257,19 @@ Configure your auth method in `~/.gemini/settings.json`. Supported auth types:
 | **Vertex AI** | Set `selectedType: "vertex-ai"`, `GOOGLE_CLOUD_PROJECT`, and `GOOGLE_CLOUD_LOCATION` |
 | **AI Gateway** | Set `selectedType: "gateway"` |
 
+#### Using `.env` Files
+
+The plugin automatically loads environment variables from `.env` files, matching the Gemini CLI's documented environment setup. See the [Gemini CLI authentication guide](https://geminicli.com/docs/get-started/authentication/#persisting-vars) for the supported variables and examples for API key and Vertex AI authentication.
+
+**Environment variable precedence:**
+1. Shell exports (e.g., `export GEMINI_API_KEY=...`) - highest priority
+2. Project-level `.env` (`<repo>/.gemini/.env`)
+3. User-level `.env` (`~/.gemini/.env`) - lowest priority
+
+The plugin only loads whitelisted Gemini-related variables from `.env` files for security: `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GCLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`.
+
+**Note:** `.env` files are already in `.gitignore`. Never commit API keys to version control.
+
 ### Shared ACP broker
 
 The plugin starts a shared ACP broker session so multiple commands reuse a single Gemini process. The broker starts on the first command that needs it and runs for the duration of the Claude Code session. If the broker is busy or unavailable, the plugin falls back to a direct Gemini CLI process automatically.
@@ -300,7 +313,7 @@ The Agent-Client Protocol is a JSON-RPC 2.0-based protocol used by the Gemini CL
 Yes. Both plugins use separate namespaces (`/gemini:*` and `/codex:*`) and independent runtimes. They do not interfere with each other.
 
 **What happens if Gemini is not authenticated?**
-The plugin detects this and tells you to run `/gemini:setup`. You can also run `gemini` interactively in a terminal to complete the OAuth flow.
+The plugin detects this and tells you to run `/gemini:setup`. You can authenticate by following the [Gemini CLI authentication guide](https://geminicli.com/docs/get-started/authentication/#persisting-vars), running `gemini` interactively in a terminal to complete the OAuth flow, or editing `~/.gemini/settings.json` directly.
 
 **How does the review gate work?**
 When enabled via `/gemini:setup --enable-review-gate`, a `Stop` hook fires every time Claude is about to finish. The hook triggers a Gemini review of Claude's changes, giving you an automatic second opinion. Disable it with `/gemini:setup --disable-review-gate`.

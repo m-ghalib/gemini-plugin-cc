@@ -16,6 +16,7 @@ import readline from "node:readline";
 import { parseBrokerEndpoint } from "./broker-endpoint.mjs";
 import { ensureBrokerSession, loadBrokerSession } from "./broker-lifecycle.mjs";
 import { terminateProcessTree } from "./process.mjs";
+import { buildGeminiEnv } from "./dotenv.mjs";
 
 const PLUGIN_MANIFEST_URL = new URL("../../.claude-plugin/plugin.json", import.meta.url);
 const PLUGIN_MANIFEST = JSON.parse(fs.readFileSync(PLUGIN_MANIFEST_URL, "utf8"));
@@ -211,9 +212,13 @@ class SpawnedAcpClient extends AcpClientBase {
   }
 
   async initialize() {
+    // Build environment with .env file support
+    const { env: fullEnv } = buildGeminiEnv(this.cwd);
+    const spawnEnv = this.options.env ? { ...fullEnv, ...this.options.env } : fullEnv;
+
     this.proc = spawn("gemini", ["--acp"], {
       cwd: this.cwd,
-      env: this.options.env ?? process.env,
+      env: spawnEnv,
       stdio: ["pipe", "pipe", "pipe"],
       // gemini is a Node shebang that re-execs a `node --max-old-space-size` child.
       // Without a dedicated pgroup we can only signal the wrapper, leaving the

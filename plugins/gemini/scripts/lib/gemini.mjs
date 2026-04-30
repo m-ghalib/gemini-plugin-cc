@@ -20,6 +20,7 @@ import { loadBrokerSession } from "./broker-lifecycle.mjs";
 import { binaryAvailable } from "./process.mjs";
 import { resolveStateDir } from "./state.mjs";
 import { resolveWorkspaceRoot } from "./workspace.mjs";
+import { loadGeminiEnv, buildGeminiEnv } from "./dotenv.mjs";
 
 const TASK_SESSION_PREFIX = "Gemini Companion Task";
 export const DEFAULT_CONTINUE_PROMPT =
@@ -465,11 +466,14 @@ export async function getGeminiAuthStatus(cwd, options = {}) {
       source: "availability",
       authMethod: null,
       verified: null,
-      provider: null
+      provider: null,
+      envSources: []
     };
   }
 
-  const env = options.env ?? process.env;
+  // Load .env files and merge with process.env
+  const { env: mergedEnv, sources: envSources } = loadGeminiEnv(cwd);
+  const env = { ...mergedEnv, ...(options.env ?? {}) };
   const { resolved: settings } = readGeminiSettings(cwd);
   const selectedType = settings?.security?.auth?.selectedType ?? null;
   if (!selectedType) {
@@ -482,7 +486,8 @@ export async function getGeminiAuthStatus(cwd, options = {}) {
       source: "settings",
       authMethod: null,
       verified: false,
-      provider: null
+      provider: null,
+      envSources
     };
   }
 
@@ -521,7 +526,8 @@ export async function getGeminiAuthStatus(cwd, options = {}) {
     source: "settings",
     authMethod: selectedType,
     verified: null,
-    provider: selectedType
+    provider: selectedType,
+    envSources
   };
 }
 
@@ -540,10 +546,14 @@ export async function verifyGeminiConnectivity(cwd, options = {}) {
     JSON.stringify({ jsonrpc: "2.0", id: 2, method: "session/new", params: { cwd, mcpServers: [] } })
   ].join("\n") + "\n";
 
+  // Build environment with .env file support
+  const { env: fullEnv } = buildGeminiEnv(cwd);
+  const spawnEnv = options.env ? { ...fullEnv, ...options.env } : fullEnv;
+
   return new Promise((resolve) => {
     const child = spawnChild("gemini", ["--acp"], {
       cwd,
-      env: { ...process.env, ...(options.env ?? {}) },
+      env: spawnEnv,
       stdio: ["pipe", "pipe", "pipe"]
     });
 
