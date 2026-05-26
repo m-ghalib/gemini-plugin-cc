@@ -501,8 +501,12 @@ export async function getGeminiAuthStatus(cwd, options = {}) {
       break;
     case "oauth-personal":
     case "oauth": {
-      const credsFile = path.join(os.homedir(), ".gemini", "gemini-credentials.json");
-      loggedIn = fs.existsSync(credsFile);
+      // Gemini CLI writes OAuth tokens to oauth_creds.json; older/alt builds used
+      // gemini-credentials.json. Accept either so setup doesn't false-negative.
+      const oauthDir = path.join(os.homedir(), ".gemini");
+      loggedIn =
+        fs.existsSync(path.join(oauthDir, "oauth_creds.json")) ||
+        fs.existsSync(path.join(oauthDir, "gemini-credentials.json"));
       break;
     }
     case "gateway": {
